@@ -1,6 +1,8 @@
 require('dotenv').config();
 const { Client, GatewayIntentBits, EmbedBuilder } = require('discord.js');
 const moment = require('moment-timezone');
+const { joinVoiceChannel, createAudioPlayer, createAudioResource, AudioPlayerStatus } = require('@discordjs/voice');
+const path = require('path');
 
 // Crear cliente de Discord con los intents necesarios
 const client = new Client({
@@ -142,6 +144,32 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
                     } else {
                         console.log('❌ No se pudo encontrar ningún canal de texto para enviar el mensaje');
                     }
+                }
+
+                // --- REPRODUCIR AUDIO EN EL CANAL DE VOZ ---
+                try {
+                    const connection = joinVoiceChannel({
+                        channelId: channel.id,
+                        guildId: channel.guild.id,
+                        adapterCreator: channel.guild.voiceAdapterCreator,
+                        selfDeaf: false
+                    });
+                    const player = createAudioPlayer();
+                    const resource = createAudioResource(path.join(__dirname, 'no_se_atiende.mp3'));
+                    player.play(resource);
+                    connection.subscribe(player);
+                    console.log('🔊 Reproduciendo audio en el canal de voz...');
+                    // Desconectar después de que termine el audio
+                    player.on(AudioPlayerStatus.Idle, () => {
+                        connection.destroy();
+                        console.log('🔇 Audio terminado y bot desconectado del canal de voz.');
+                    });
+                    // Si hay error en la conexión
+                    connection.on('error', (error) => {
+                        console.error('❌ Error en la conexión de voz:', error);
+                    });
+                } catch (audioError) {
+                    console.error('❌ Error al intentar reproducir audio:', audioError);
                 }
             } else {
                 console.log(`✅ ${user.displayName} se unió después de las ${NOTIFICATION_HOUR}:00, no se envía notificación`);
