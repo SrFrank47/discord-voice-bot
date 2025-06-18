@@ -41,6 +41,11 @@ client.once('ready', () => {
 // Evento cuando alguien cambia de estado de voz
 client.on('voiceStateUpdate', async (oldState, newState) => {
     try {
+        // Excluir al bot de sí mismo
+        if (newState.member && newState.member.user && newState.member.user.id === client.user.id) {
+            return;
+        }
+
         console.log('Evento voiceStateUpdate detectado');
         // Verificar si alguien se UNIÓ a un canal de voz
         if (!oldState.channel && newState.channel) {
