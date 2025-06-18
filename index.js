@@ -1,5 +1,6 @@
 require('dotenv').config();
 const { Client, GatewayIntentBits, EmbedBuilder } = require('discord.js');
+const moment = require('moment-timezone');
 
 // Crear cliente de Discord con los intents necesarios
 const client = new Client({
@@ -15,24 +16,14 @@ const client = new Client({
 const TIMEZONE_OFFSET = -3; // Ajusta según tu zona horaria (UTC-3 para Argentina/Chile)
 const NOTIFICATION_HOUR = 22; // 10 PM en formato 24h
 
-// Función para obtener la hora actual en la zona horaria configurada
+// Función para obtener la hora actual en la zona horaria de Chile
 function getCurrentHour() {
-    const now = new Date();
-    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-    const localTime = new Date(utc + (TIMEZONE_OFFSET * 3600000));
-    return localTime.getHours();
+    return moment().tz('America/Santiago').hour();
 }
 
 // Función para formatear la hora actual
 function getCurrentTime() {
-    const now = new Date();
-    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-    const localTime = new Date(utc + (TIMEZONE_OFFSET * 3600000));
-    return localTime.toLocaleTimeString('es-ES', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
-    });
+    return moment().tz('America/Santiago').format('HH:mm');
 }
 
 // Evento cuando el bot se conecta
