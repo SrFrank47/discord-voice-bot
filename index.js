@@ -55,71 +55,88 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
             const currentHour = getCurrentHour();
             const currentTime = getCurrentTime();
 
-            console.log(`👤 ${user.displayName} se unió al canal "${channel.name}" a las ${currentTime}`);
-
-            // Solo notificar si es antes de las 10 PM
+            console.log(`👤 ${user.displayName} se unió al canal "${channel.name}" a las ${currentTime}`);            // Solo notificar si es antes de las 10 PM
             if (currentHour < NOTIFICATION_HOUR) {
-                // Buscar un canal de texto para enviar el mensaje
-                // Prioridad: canal general, random, chat, o el primer canal disponible
-                let textChannel = null;
-                const guild = newState.guild;
+                // Crear embed con el mensaje
+                const embed = new EmbedBuilder()
+                    .setColor('#FF6B6B')
+                    .setTitle('🚫 Aviso Importante')
+                    .setDescription(`**No se atiende wns antes de las 10 PM**`)
+                    .addFields(
+                        {
+                            name: '👤 Usuario',
+                            value: user.displayName,
+                            inline: true
+                        },
+                        {
+                            name: '🎙️ Canal',
+                            value: channel.name,
+                            inline: true
+                        },
+                        {
+                            name: '⏰ Hora actual',
+                            value: currentTime,
+                            inline: true
+                        }
+                    )
+                    .setFooter({
+                        text: 'Horario de atención: 22:00 - 23:59',
+                        iconURL: client.user.displayAvatarURL()
+                    })
+                    .setTimestamp();
 
-                // Buscar canales por nombre común
-                const commonChannelNames = ['general', 'chat', 'random', 'principal'];
-                for (const name of commonChannelNames) {
-                    textChannel = guild.channels.cache.find(ch =>
-                        ch.name.toLowerCase().includes(name) &&
-                        ch.isTextBased()
+                // PRIORIDAD 1: Intentar enviar mensaje directo (DM)
+                try {
+                    await user.send({ embeds: [embed] });
+                    console.log(`📨 DM enviado exitosamente a ${user.displayName}`);
+                } catch (dmError) {
+                    console.log(`⚠️ No se pudo enviar DM a ${user.displayName}: ${dmError.message}`);
+
+                    // PRIORIDAD 2: Buscar el canal específico "Voces anonimas y 💿"
+                    const guild = newState.guild;
+                    let textChannel = guild.channels.cache.find(ch =>
+                        ch.name === 'Voces anonimas y 💿' && ch.isTextBased()
                     );
-                    if (textChannel) break;
-                }
 
-                // Si no encuentra, usar el primer canal de texto disponible
-                if (!textChannel) {
-                    textChannel = guild.channels.cache.find(ch =>
-                        ch.isTextBased() &&
-                        ch.permissionsFor(guild.members.me).has('SendMessages')
-                    );
-                }
+                    // PRIORIDAD 3: Buscar variaciones del nombre
+                    if (!textChannel) {
+                        textChannel = guild.channels.cache.find(ch =>
+                            ch.name.toLowerCase().includes('voces') &&
+                            ch.name.toLowerCase().includes('anonimas') &&
+                            ch.isTextBased()
+                        );
+                    }
 
-                if (textChannel) {
-                    // Crear embed con el mensaje
-                    const embed = new EmbedBuilder()
-                        .setColor('#FF6B6B')
-                        .setTitle('🚫 Aviso Importante')
-                        .setDescription(`**No se atiende wns antes de las 10 PM**`)
-                        .addFields(
-                            {
-                                name: '👤 Usuario',
-                                value: user.displayName,
-                                inline: true
-                            },
-                            {
-                                name: '🎙️ Canal',
-                                value: channel.name,
-                                inline: true
-                            },
-                            {
-                                name: '⏰ Hora actual',
-                                value: currentTime,
-                                inline: true
-                            }
-                        )
-                        .setFooter({
-                            text: 'Horario de atención: 22:00 - 23:59',
-                            iconURL: client.user.displayAvatarURL()
-                        })
-                        .setTimestamp();
+                    // PRIORIDAD 4: Buscar canales generales como respaldo
+                    if (!textChannel) {
+                        const commonChannelNames = ['general', 'chat', 'random', 'principal'];
+                        for (const name of commonChannelNames) {
+                            textChannel = guild.channels.cache.find(ch =>
+                                ch.name.toLowerCase().includes(name) &&
+                                ch.isTextBased()
+                            );
+                            if (textChannel) break;
+                        }
+                    }
 
-                    // Enviar el mensaje
-                    await textChannel.send({
-                        content: `<@${user.id}>`, // Mencionar al usuario
-                        embeds: [embed]
-                    });
+                    // PRIORIDAD 5: Usar el primer canal disponible
+                    if (!textChannel) {
+                        textChannel = guild.channels.cache.find(ch =>
+                            ch.isTextBased() &&
+                            ch.permissionsFor(guild.members.me).has('SendMessages')
+                        );
+                    }
 
-                    console.log(`📨 Mensaje enviado a ${textChannel.name} para ${user.displayName}`);
-                } else {
-                    console.log('❌ No se pudo encontrar un canal de texto para enviar el mensaje');
+                    if (textChannel) {
+                        // Enviar el mensaje al canal con mención
+                        await textChannel.send({
+                            content: `<@${user.id}>`, // Mencionar al usuario
+                            embeds: [embed]
+                        });
+                        console.log(`📨 Mensaje enviado al canal "${textChannel.name}" para ${user.displayName}`);
+                    } else {
+                        console.log('❌ No se pudo encontrar ningún canal de texto para enviar el mensaje');
+                    }
                 }
             } else {
                 console.log(`✅ ${user.displayName} se unió después de las ${NOTIFICATION_HOUR}:00, no se envía notificación`);

@@ -6,7 +6,9 @@ Bot que notifica automáticamente a los usuarios que entran a canales de voz ant
 
 - ✅ Detecta cuando usuarios entran a canales de voz
 - ⏰ Solo notifica antes de las 10 PM
-- 📱 Mensajes con embed elegante
+- 📱 **Envía DM directo al usuario** (mensaje privado)
+- 💬 Si no puede enviar DM, usa el canal "Voces anonimas y 💿"
+- 🔄 Sistema de respaldo para otros canales
 - 🌍 Soporte para diferentes zonas horarias
 - 🔄 Funcionamiento 24/7
 
@@ -126,6 +128,22 @@ El bot registra en consola:
 - 👤 Usuarios que entran a canales
 - 📨 Mensajes enviados
 - ❌ Errores
+
+## 💬 Comportamiento de Mensajes
+
+El bot sigue esta **prioridad** al enviar notificaciones:
+
+1. **🔒 Mensaje Directo (DM)** - Intenta enviar primero un mensaje privado al usuario
+2. **💿 Canal Específico** - Si no puede enviar DM, busca el canal "Voces anonimas y 💿"
+3. **🔍 Búsqueda Flexible** - Busca canales que contengan "voces" y "anonimas"
+4. **📢 Canales Generales** - Como respaldo, usa "general", "chat", "random", etc.
+5. **📝 Primer Disponible** - Usa el primer canal de texto con permisos
+
+**¿Por qué no recibo DM?**
+
+- El usuario tiene DMs desactivados
+- El bot no comparte servidor con el usuario
+- Configuración de privacidad del usuario
 
 ## 🛠️ Desarrollo
 
