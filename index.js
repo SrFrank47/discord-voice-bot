@@ -48,6 +48,7 @@ client.once('ready', () => {
 // Evento cuando alguien cambia de estado de voz
 client.on('voiceStateUpdate', async (oldState, newState) => {
     try {
+        console.log('Evento voiceStateUpdate detectado');
         // Verificar si alguien se UNIÓ a un canal de voz
         if (!oldState.channel && newState.channel) {
             const user = newState.member;
@@ -55,7 +56,10 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
             const currentHour = getCurrentHour();
             const currentTime = getCurrentTime();
 
-            console.log(`👤 ${user.displayName} se unió al canal "${channel.name}" a las ${currentTime}`);            // Solo notificar si es antes de las 10 PM
+            console.log(`👤 ${user.displayName} (${user.id}) se unió al canal de voz "${channel.name}" (${channel.id}) a las ${currentTime}`);
+            console.log(`Hora actual: ${currentHour}, Hora límite: ${NOTIFICATION_HOUR}`);
+
+            // Solo notificar si es antes de las 10 PM
             if (currentHour < NOTIFICATION_HOUR) {
                 // Crear embed con el mensaje
                 const embed = new EmbedBuilder()
@@ -87,6 +91,7 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
 
                 // PRIORIDAD 1: Intentar enviar mensaje directo (DM)
                 try {
+                    console.log('Intentando enviar DM...');
                     await user.send({ embeds: [embed] });
                     console.log(`📨 DM enviado exitosamente a ${user.displayName}`);
                 } catch (dmError) {
@@ -97,7 +102,9 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
                     let textChannel = guild.channels.cache.find(ch =>
                         ch.name === 'Voces anonimas y 💿' && ch.isTextBased()
                     );
-
+                    if (textChannel) {
+                        console.log('Canal "Voces anonimas y 💿" encontrado.');
+                    }
                     // PRIORIDAD 3: Buscar variaciones del nombre
                     if (!textChannel) {
                         textChannel = guild.channels.cache.find(ch =>
@@ -105,8 +112,10 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
                             ch.name.toLowerCase().includes('anonimas') &&
                             ch.isTextBased()
                         );
+                        if (textChannel) {
+                            console.log('Canal con nombre similar a "voces anonimas" encontrado.');
+                        }
                     }
-
                     // PRIORIDAD 4: Buscar canales generales como respaldo
                     if (!textChannel) {
                         const commonChannelNames = ['general', 'chat', 'random', 'principal'];
@@ -115,16 +124,21 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
                                 ch.name.toLowerCase().includes(name) &&
                                 ch.isTextBased()
                             );
-                            if (textChannel) break;
+                            if (textChannel) {
+                                console.log(`Canal de respaldo "${textChannel.name}" encontrado.`);
+                                break;
+                            }
                         }
                     }
-
                     // PRIORIDAD 5: Usar el primer canal disponible
                     if (!textChannel) {
                         textChannel = guild.channels.cache.find(ch =>
                             ch.isTextBased() &&
                             ch.permissionsFor(guild.members.me).has('SendMessages')
                         );
+                        if (textChannel) {
+                            console.log(`Primer canal disponible: "${textChannel.name}".`);
+                        }
                     }
 
                     if (textChannel) {
@@ -141,6 +155,8 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
             } else {
                 console.log(`✅ ${user.displayName} se unió después de las ${NOTIFICATION_HOUR}:00, no se envía notificación`);
             }
+        } else {
+            console.log('No es un evento de unión a canal de voz.');
         }
     } catch (error) {
         console.error('❌ Error al procesar cambio de voz:', error);
