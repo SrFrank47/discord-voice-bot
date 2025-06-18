@@ -1,0 +1,12 @@
+# Render Configuration
+services:
+  - type: web
+    name: discord-voice-bot
+    env: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: TIMEZONE_OFFSET
+        value: "-3"

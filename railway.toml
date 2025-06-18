@@ -1,0 +1,12 @@
+# Railway Configuration
+# Este archivo es detectado automáticamente por Railway
+
+[build]
+  builder = "nixpacks"
+
+[deploy]
+  startCommand = "npm start"
+
+[env]
+  DISCORD_TOKEN = "$DISCORD_TOKEN"
+  TIMEZONE_OFFSET = "$TIMEZONE_OFFSET"
