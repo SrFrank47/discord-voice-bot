@@ -41,8 +41,12 @@ client.once('ready', () => {
 // Evento cuando alguien cambia de estado de voz
 client.on('voiceStateUpdate', async (oldState, newState) => {
     try {
-        // Excluir al bot de sí mismo
-        if (newState.member && newState.member.user && newState.member.user.id === client.user.id) {
+        // Excluir al bot de sí mismo y a @srfrank.
+        const EXCLUDED_USERNAMES = ['srfrank.', 'SrFrank', 'SrFrank.'];
+        if (
+            (newState.member && newState.member.user && newState.member.user.id === client.user.id) ||
+            (newState.member && newState.member.user && EXCLUDED_USERNAMES.includes(newState.member.user.username))
+        ) {
             return;
         }
 
@@ -57,8 +61,9 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
             console.log(`👤 ${user.displayName} (${user.id}) se unió al canal de voz "${channel.name}" (${channel.id}) a las ${currentTime}`);
             console.log(`Hora actual: ${currentHour}, Hora límite: ${NOTIFICATION_HOUR}`);
 
-            // Solo notificar si es antes de las 10 PM
-            if (currentHour < NOTIFICATION_HOUR) {
+            // NO notificar entre las 22:00 y las 02:59 (inclusive), SÍ notificar fuera de ese rango
+            const isExcludedRange = (currentHour >= 22 || currentHour < 3);
+            if (!isExcludedRange) {
                 // Crear embed con el mensaje
                 const embed = new EmbedBuilder()
                     .setColor('#FF6B6B')
@@ -177,7 +182,7 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
                     console.error('❌ Error al intentar reproducir audio:', audioError);
                 }
             } else {
-                console.log(`✅ ${user.displayName} se unió después de las ${NOTIFICATION_HOUR}:00, no se envía notificación`);
+                console.log(`✅ ${user.displayName} se unió entre las 22:00 y 03:00, no se envía notificación ni audio.`);
             }
         } else {
             console.log('No es un evento de unión a canal de voz.');
